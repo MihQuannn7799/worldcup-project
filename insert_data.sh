@@ -8,3 +8,25 @@ else
 fi
 
 # Do not change code above this line. Use the PSQL variable above to query your database.
+echo $($PSQL "TRUNCATE games, teams RESTART IDENTITY")
+cat games.csv | while IFS="," read YEAR ROUND WINNER OPPONENT WINNER_GOALS OPPONENT_GOALS
+do 
+  if [[ $YEAR != 'year' ]]
+  then 
+    #insert data into teams
+    INSERT_INTO_TEAM_WINNER=$($PSQL "INSERT INTO teams(name) VALUES('$WINNER') 
+    ON CONFLICT (name) DO NOTHING ")
+    INSERT_INTO_TEAM_OPPONENT=$($PSQL "INSERT INTO teams(name) VALUES('$OPPONENT') 
+    ON CONFLICT (name) DO NOTHING ") 
+    echo $INSERT_INTO_TEAM_WINNER
+    echo $INSERT_INTO_TEAM_OPPONENT
+
+    #get id 
+    WINNER_ID=$($PSQL "SELECT team_id FROM teams WHERE name='$WINNER'")
+    OPPONENT_ID=$($PSQL "SELECT team_id FROM teams WHERE name='$OPPONENT'")
+
+    INSERT_INTO_GAMES=$($PSQL "INSERT INTO games(year, round, winner_id, 
+                        opponent_id, winner_goals, opponent_goals) 
+                        VALUES($YEAR,'$ROUND',$WINNER_ID, $OPPONENT_ID, $WINNER_GOALS, $OPPONENT_GOALS)") 
+  fi
+done
